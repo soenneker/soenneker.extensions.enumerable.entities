@@ -46,7 +46,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Entities.Entity" Version="11.0.718" />
+        <PackageReference Include="Soenneker.Entities.Entity" Version="11.0.719" />
         <PackageReference Include="Soenneker.Extensions.Enumerable" Version="11.0.710" />
     </ItemGroup>
 </Project>
