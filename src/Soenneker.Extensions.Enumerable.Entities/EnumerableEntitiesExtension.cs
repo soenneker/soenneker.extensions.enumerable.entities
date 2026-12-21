@@ -73,6 +73,27 @@ public static class EnumerableEntitiesExtension
             return result;
         }
 
+        return ProjectRemaining(value);
+    }
+
+    private static List<string> ProjectRemaining<T>(IEnumerable<T> value) where T : IEntity
+    {
+        if (value is Queue<T> queue && queue.GetType() == typeof(Queue<T>))
+        {
+            var result = new List<string>(queue.Count);
+            foreach (T item in queue)
+                result.Add(item.Id);
+            return result;
+        }
+
+        if (value is Stack<T> stack && stack.GetType() == typeof(Stack<T>))
+        {
+            var result = new List<string>(stack.Count);
+            foreach (T item in stack)
+                result.Add(item.Id);
+            return result;
+        }
+
         int capacity = value is IReadOnlyCollection<T> readOnly
             ? readOnly.Count
             : System.Linq.Enumerable.TryGetNonEnumeratedCount(value, out int count) ? count : 0;
@@ -98,38 +119,39 @@ public static class EnumerableEntitiesExtension
         if (entityEnumerable is null || string.IsNullOrEmpty(id))
             return false;
 
-        // Cheap emptiness check without enumerating when possible
-        if (entityEnumerable is ICollection<T> c && c.Count == 0)
-            return false;
-
         if (entityEnumerable is List<T> list)
         {
+            if (list.GetType() != typeof(List<T>) && ((ICollection<T>)list).Count == 0)
+                return false;
+
             for (var i = 0; i < list.Count; i++)
             {
-                if (string.Equals(list[i].Id, id, StringComparison.Ordinal))
+                if (list[i].Id == id)
                     return true;
             }
 
             return false;
         }
 
-        // Fast paths
         if (entityEnumerable is T[] array)
         {
             for (var i = 0; i < array.Length; i++)
             {
-                if (string.Equals(array[i].Id, id, StringComparison.Ordinal))
+                if (array[i].Id == id)
                     return true;
             }
 
             return false;
         }
+
+        if (entityEnumerable is ICollection<T> c && c.Count == 0)
+            return false;
 
         if (entityEnumerable is IReadOnlyList<T> roList)
         {
             for (var i = 0; i < roList.Count; i++)
             {
-                if (string.Equals(roList[i].Id, id, StringComparison.Ordinal))
+                if (roList[i].Id == id)
                     return true;
             }
 
@@ -140,7 +162,7 @@ public static class EnumerableEntitiesExtension
         {
             for (var i = 0; i < ilist.Count; i++)
             {
-                if (string.Equals(ilist[i].Id, id, StringComparison.Ordinal))
+                if (ilist[i].Id == id)
                     return true;
             }
 
@@ -157,9 +179,34 @@ public static class EnumerableEntitiesExtension
             return false;
         }
 
+        return ContainsIdRemaining(entityEnumerable, id);
+    }
+
+    private static bool ContainsIdRemaining<T>(IEnumerable<T> entityEnumerable, string id) where T : IEntity
+    {
+        if (entityEnumerable is Queue<T> queue && queue.GetType() == typeof(Queue<T>))
+        {
+            foreach (T item in queue)
+            {
+                if (item.Id == id)
+                    return true;
+            }
+            return false;
+        }
+
+        if (entityEnumerable is Stack<T> stack && stack.GetType() == typeof(Stack<T>))
+        {
+            foreach (T item in stack)
+            {
+                if (item.Id == id)
+                    return true;
+            }
+            return false;
+        }
+
         foreach (T item in entityEnumerable)
         {
-            if (string.Equals(item.Id, id, StringComparison.Ordinal))
+            if (item.Id == id)
                 return true;
         }
 
