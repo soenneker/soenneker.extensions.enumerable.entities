@@ -57,41 +57,29 @@ public static class EnumerableEntitiesExtension
             return result;
         }
 
-        // Pre-size if we can get a count without enumeration
-        if (value is ICollection<T> collection)
+        if (value is IList<T> items)
         {
-            var result = new List<string>(collection.Count);
-
-            // Some ICollection<T> are also IList<T>; for-loop avoids foreach over interface
-            if (collection is IList<T> ilist)
-            {
-                for (var i = 0; i < ilist.Count; i++)
-                    result.Add(ilist[i].Id);
-            }
-            else
-            {
-                foreach (T item in collection)
-                    result.Add(item.Id);
-            }
-
+            var result = new List<string>(items.Count);
+            for (var i = 0; i < items.Count; i++)
+                result.Add(items[i].Id);
             return result;
         }
 
-        // Default: try to pre-size without enumerating; otherwise grow as needed
-        if (System.Linq.Enumerable.TryGetNonEnumeratedCount(value, out int count) && count > 0)
+        if (value is HashSet<T> set)
         {
-            var result = new List<string>(count);
-            foreach (T item in value)
+            var result = new List<string>(set.Count);
+            foreach (T item in set)
                 result.Add(item.Id);
             return result;
         }
-        else
-        {
-            var result = new List<string>();
-            foreach (T item in value)
-                result.Add(item.Id);
-            return result;
-        }
+
+        int capacity = value is IReadOnlyCollection<T> readOnly
+            ? readOnly.Count
+            : System.Linq.Enumerable.TryGetNonEnumeratedCount(value, out int count) ? count : 0;
+        var fallback = new List<string>(capacity);
+        foreach (T item in value)
+            fallback.Add(item.Id);
+        return fallback;
     }
 
     /// <summary>
@@ -159,7 +147,16 @@ public static class EnumerableEntitiesExtension
             return false;
         }
 
-        // Default
+        if (entityEnumerable is HashSet<T> set)
+        {
+            foreach (T item in set)
+            {
+                if (item.Id == id)
+                    return true;
+            }
+            return false;
+        }
+
         foreach (T item in entityEnumerable)
         {
             if (string.Equals(item.Id, id, StringComparison.Ordinal))
